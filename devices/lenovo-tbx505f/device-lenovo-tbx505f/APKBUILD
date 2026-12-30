@@ -1,0 +1,45 @@
+# Reference: <https://postmarketos.org/devicepkg>
+# Device package of the Lenovo Tab M10 HD TB-X505F for Cheip OS.
+# Base: the generic qcom-msm89x7 port of the Nura pmaports fork, with a
+# board-specific deviceinfo (own DTB, boot image written to the boot slot).
+maintainer="Maziek123 <Maziek123@users.noreply.github.com>"
+pkgname=device-lenovo-tbx505f
+pkgdesc="Lenovo Tab M10 HD (TB-X505F)"
+pkgver=1
+pkgrel=0
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="
+	firmware-qcom-adreno-a300
+	firmware-qcom-adreno-a530
+	firmware-qcom-msm89x7
+	linux-postmarketos-qcom-msm89x7
+	lk2nd-msm8952
+	mkbootimg
+	msm-firmware-loader
+	postmarketos-base
+	qbootctl
+	soc-qcom-msm89x7
+"
+makedepends="devicepkg-dev"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	modules-initfs
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+}
+
+sha512sums="
+b91cbce1d490b8cf6e56c23eca0ebfee3de66390900ad3b29106d6ff241b2a41fe1f4a62f43237a5a2a5c32254a0079e875677e88606f6992cbfc4036dab2c64  deviceinfo
+71fb146776ef2c6bbf1f990a4781c532f477d5bd63555398a70e2d796596a51dd1575faf74bb8bc2c160e7a04652260f205b49f966768ae3dd1d970427889eea  kernel-cmdline.conf
+35ecd57917bbc21e4eb3f52b7a4e384eacf17c18db6f637f43b0e4362910223ac391beac545afdecb8bbff0fc7ed99c96f89e8df0a08cf42d7dd0719678bb428  modules-initfs
+"

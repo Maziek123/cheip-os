@@ -1,0 +1,42 @@
+# Reference: <https://postmarketos.org/deviceinfo>
+# Lenovo Tab M10 HD (TB-X505F, Wi-Fi only). Same SDM429 board as the LTE
+# TB-X505X, so it uses the mainline device tree sdm429-lenovo-tbx505x.
+
+deviceinfo_format_version="0"
+deviceinfo_name="Lenovo Tab M10 HD"
+deviceinfo_manufacturer="Lenovo"
+deviceinfo_codename="lenovo-tbx505f"
+deviceinfo_year="2019"
+deviceinfo_arch="aarch64"
+
+# Device related
+deviceinfo_chassis="tablet"
+deviceinfo_drm="true"
+deviceinfo_external_storage="true"
+deviceinfo_screen_width="800"
+deviceinfo_screen_height="1280"
+deviceinfo_swap_size_recommended="1024"
+# RNDIS reaches the shell log at 172.16.42.1 from any host OS.
+deviceinfo_usb_network_function="rndis.usb0"
+
+# The board DTB ships in linux-postmarketos-qcom-msm89x7. It is NOT appended
+# to the boot image: lk2nd from the dtbo shim selects the panel and hands the
+# DTB over, which is why lk2nd is a hard dependency (black screen without it).
+deviceinfo_dtb="qcom/sdm429-lenovo-tbx505x"
+deviceinfo_append_dtb="false"
+
+# Bootloader related
+deviceinfo_flash_method="fastboot"
+deviceinfo_partition_type="msdos"
+deviceinfo_generate_bootimg="true"
+deviceinfo_header_version="0"
+deviceinfo_flash_pagesize="2048"
+deviceinfo_flash_offset_base="0x00008000"
+deviceinfo_flash_offset_kernel="0x00008000"
+deviceinfo_flash_offset_ramdisk="0x02000000"
+deviceinfo_flash_offset_second="0x01f00000"
+deviceinfo_flash_offset_tags="0x01e00000"
+deviceinfo_flash_fastboot_partition_kernel="boot"
+deviceinfo_flash_fastboot_partition_rootfs="userdata"
+deviceinfo_flash_fastboot_partition_vbmeta="vbmeta"
+deviceinfo_flash_kernel_on_update="true"
