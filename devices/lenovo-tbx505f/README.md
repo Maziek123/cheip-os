@@ -39,15 +39,40 @@ Fastboot is **Volume Down + Power**; recovery is Volume Up + Power.
   to build this port**.
 - `kernel/` — empty until bring-up needs patches.
 
-## Known unknowns
+## Boot path, as read out of lk2nd 23.1
 
-The generic Nura port boots through an extlinux boot filesystem; this folder
-instead generates an Android boot image, because that is what Cheip OS's image
-pipeline exports and what the other Qualcomm ports do. The `boot` image offsets
-are the usual MSM89x7 ones and have **not been confirmed on hardware** — they are
-the first thing to look at if the tablet boots to a black screen or does not boot
-at all. Reading them off a working boot image, or switching the deviceinfo to
-`generate_extlinux_config`, is the fallback.
+Verified against the lk2nd sources rather than guessed, because the stock `boot`
+partition turned out to be useless as a reference: it holds no `ANDROID!` header,
+no gzip stream and no QCDT page in its first 9 MB, so there are no vendor boot
+parameters to copy.
+
+- The kernel DTB must reach Linux somehow. `linux-postmarketos-qcom-msm89x7`
+  installs the board DTB as a separate `/boot/dtbs/qcom/*.dtb` and has no
+  `CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE`, so the `Image` alone carries none.
+  In the Android boot image path lk2nd reads the appended-DTB pointer at
+  `Image + 0x2C` (`platform/msm_shared/include/dev_tree.h`) and otherwise fails
+  outright with `dtb not found` (`app/aboot/aboot.c`). Hence
+  `append_dtb="true"`, plus `generate_extlinux_config` as a second route: lk2nd
+  also looks for `/extlinux/extlinux.conf` on the boot partition (at a 512 KiB
+  offset) and finds the DTB through `lk2nd,dtb-files = "sdm429-lenovo-tbx505x"`,
+  which is what the generic Nura port relies on.
+- The `deviceinfo_flash_offset_*` values are **ignored by the bootloader**:
+  `project/msm8952.mk` sets `ABOOT_IGNORE_BOOT_HEADER_ADDRS=1`, and lk2nd then
+  forces kernel to `DDR_START+0x8000` (adjusted by the arm64 `text_offset`),
+  tags to `+0x3400000` and ramdisk to `+0x3600000`. They are kept for
+  boot-deploy and boot.img tooling only, so a wrong value there is not a
+  black-screen risk.
+- `dtbo.img` on the device is a real DTBO table — its first word is
+  `0xD7B7AB1E`, which is lk2nd's `DTBO_TABLE_MAGIC`. `Documentation/devices.md`
+  lists this tablet as "requires flashing minimal DTBO overlay", and the flashed
+  `lk2nd:version: 23.1` plus `lk2nd:panel:qcom,mdss_dsi_boe_icnl9706_800p_video`
+  confirm the shim is in place and the panel is driven by the bootloader.
+
+Still unconfirmed on hardware: whether lk2nd prefers the boot.img or the
+extlinux config when both are present, and the RNDIS function name in the
+cmdline that lk2nd assembles.
+
+## Known unknowns
 
 Bring-up order after the first boot: panel driver for the BOE ICNL9706 (then
 brightness) → GPU (freedreno a3xx) → battery gauge → audio → camera.
