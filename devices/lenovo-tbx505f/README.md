@@ -1,6 +1,6 @@
 # Lenovo Tab M10 HD (`lenovo-tbx505f`)
 
-SDM429 (Snapdragon 429) tablet: 2 GB RAM, Adreno 504, 800×1280 IPS, Wi-Fi only.
+SDM429 (Snapdragon 429) tablet: 2 GB RAM, Adreno 505, 800×1280 IPS, Wi-Fi only.
 The LTE sibling **TB-X505X** shares the board, so both use the mainline device
 tree `qcom/sdm429-lenovo-tbx505x`.
 
@@ -24,20 +24,93 @@ tablet boots to a black screen. lk2nd then boots the Android boot image in the
 
 Fastboot is **Volume Down + Power**; recovery is Volume Up + Power.
 
+## Screen scale
+
+The panel is 800×1280 and `cheip-session` scales every screen to 360 points
+across (`800/360 = 2.2222`), which draws the phone interface 2.2× too big; the
+shell calls a device a tablet only from 600 points on the shorter side
+(`shell/src/controller.rs`). `device-lenovo-tbx505f/shell.env` sets
+`SLINT_SCALE_FACTOR=1.3333` — 600 points across — and the device package
+installs it as `/var/lib/cheip/shell.env`, which `cheip-session` sources.
+
+## GPU (Adreno 505)
+
+`pmaports/linux-postmarketos-qcom-msm89x7/0001-arm64-dts-qcom-sdm429-lenovo-tbx505x-enable-the-gpu.patch`
+turns the GPU node on. `msm8937.dtsi` leaves `gpu@1c00000` disabled and the board
+file never enables it, so the Adreno never probed and nothing bound. Nothing
+else has to change: `sdm439.dtsi` already redefines `adreno_smmu` at `1c48000`
+(user context only — `sdm429.dtsi` drops the secure one), the clocks and the
+OXILI GDSC come from the GCC, and `a530_pm4.fw`/`a530_pfp.fw` are in the image
+(`firmware-qcom-adreno-a530`). a505 has no zap shader, so on first use the
+driver switches itself out of secure mode with `SECVID_TRUST_CNTL`.
+
+`device-lenovo-tbx505f/cheip-gpu-tbx505f` loads the driver 15 s after the shell
+started, once per boot:
+
+```
+modprobe msm separate_gpu_kms=1
+```
+
+`separate_gpu_kms` gives the GPU a DRM device of its own: `/dev/dri/renderD128`
+and a card node with no connectors. Without it `adreno_probe` registers itself
+as a component and waits for an MDSS master that never comes — MDSS and both
+DSI controllers stay disabled, so the panel keeps running on the framebuffer
+lk2nd hands over and a GPU failure cannot black out the screen. `msm` is no
+longer in `modules-initfs` for the same reason: the option only counts while
+the module is loading. What the attempt found is in `/var/log/cheip-gpu.txt`
+(the shell shows it in its diagnostics); a marker in
+`/var/lib/cheip/gpu-trying` skips the GPU on the next boot if an attempt ever
+hangs the tablet.
+
+This gives Linux apps hardware acceleration through Mesa's freedreno (EGL/GLES)
+and turnip (Vulkan) on the render node, and the shell its own GPU renderer
+through `femtovg-swpresent` in the vendored `i-slint-backend-linuxkms`:
+
+- `renderer/femtovg_swpresent.rs` draws the UI with FemtoVG/OpenGL ES on a
+  linear gbm surface backed by `/dev/dri/renderD128`, calls `glFinish` before
+  swapping so Adreno has finished writing, then locks the front buffer and
+  copies its pixels into the `swdisplay` simpledrm framebuffer. `lib.rs` and
+  `calloop_backend.rs` register it as `SLINT_BACKEND=linuxkms-femtovg-swpresent`.
+- `device-lenovo-tbx505f/shell.env` selects that backend and sets
+  `FD_MESA_DEBUG=inorder` — Adreno 505 (a5xx) draws glyphs out of order without
+  it. It falls back to `linuxkms-software` when `/dev/dri/renderD128` is missing
+  (the GPU appears 15 s after the shell starts), when `/var/lib/cheip/gpu-ui-off`
+  exists, after two GPU starts in a row that died within two minutes
+  (`cheip-session`'s crash counters), or when the installed shell binary does
+  not contain the renderer.
+- `cheip-gpu-tbx505f` tests surfaceless EGL with `eglinfo -B`, scoped to its
+  `Surfaceless platform:` section and rejecting a `llvmpipe`/`softpipe`/`swrast`
+  fallback. When it passes it clears the stale `gpu-ui-off` left by the older
+  CPU-only bring-up (once, guarded by `gpu-ui-off-upgraded`), writes
+  `gpu-ui-planned` in the shell user's `/run/user/$uid` and restarts
+  `cheip-shell` so the switch is not counted as a crash. A `gpu-ui-off` written
+  afterwards still forces the CPU renderer.
+
+To check a boot: `/var/log/cheip-gpu.txt` has the driver probe, EGL result and
+`interface:` line; `/var/log/cheip-shell.log` has the shell start and the
+`Using FemtoVG OpenGL renderer on the GPU with a CPU copy to the framebuffer`
+line; `$XDG_RUNTIME_DIR/cheip-frames.txt` records the `femtovg-readback` frame
+times. This path is wired in the tree but has not been built or run on hardware
+yet; it still needs a CI image and a boot on the tablet to prove it.
+
 ## What is here
 
 - `device.json`, `install.json` — metadata and the installer's steps.
 - `device-lenovo-tbx505f/` — the device package: its own `deviceinfo` (board DTB,
-  boot image to `boot`, system to `userdata`) and `modules-initfs`.
+  boot image to `boot`, system to `userdata`), `modules-initfs`, the `shell.env`
+  above and the `cheip-gpu-tbx505f*` bring-up script, OpenRC service and
+  post-install hook.
 - `pmaports/` — `linux-postmarketos-qcom-msm89x7` 7.1.3-r1 with its kernel
-  config, plus `soc-qcom-msm89x7` and `firmware-qcom-msm89x7`, vendored from the
+  config and one local patch (the GPU node, see below), plus `soc-qcom-msm89x7`
+  and `firmware-qcom-msm89x7`, vendored from the
   [Nura pmaports fork](https://gitlab.nura.eco/nura/pmaports) so the build does
   not need that fork. No vendor binaries.
 - `build/prepare-aports.sh` — copies the four packages into the aports tree.
 - `build.sh` — runs it, prefetches the pinned kernel tarball and builds both
   packages. The *Port images* workflow calls it, so **no Linux machine is needed
   to build this port**.
-- `kernel/` — empty until bring-up needs patches.
+- `kernel/` — empty: what changes the kernel for this tablet lives in the
+  vendored package, next to the config it patches.
 
 ## Boot path, as read out of lk2nd 23.1
 
@@ -74,5 +147,6 @@ cmdline that lk2nd assembles.
 
 ## Known unknowns
 
-Bring-up order after the first boot: panel driver for the BOE ICNL9706 (then
-brightness) → GPU (freedreno a3xx) → battery gauge → audio → camera.
+Bring-up order after the first boot: GPU (in the tree since the patch and the
+bring-up above, unproven on hardware) → panel driver for the BOE ICNL9706 (then
+brightness) → battery gauge → audio → camera.

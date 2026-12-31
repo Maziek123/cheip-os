@@ -6,7 +6,7 @@ maintainer="Maziek123 <Maziek123@users.noreply.github.com>"
 pkgname=device-lenovo-tbx505f
 pkgdesc="Lenovo Tab M10 HD (TB-X505F)"
 pkgver=1
-pkgrel=0
+pkgrel=1
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -24,10 +24,14 @@ depends="
 	soc-qcom-msm89x7
 "
 makedepends="devicepkg-dev"
+install="cheip-gpu-tbx505f.post-install"
 source="
 	deviceinfo
 	kernel-cmdline.conf
 	modules-initfs
+	shell.env
+	cheip-gpu-tbx505f
+	cheip-gpu-tbx505f.initd
 "
 
 build() {
@@ -36,10 +40,25 @@ build() {
 
 package() {
 	devicepkg_package $startdir $pkgname
+
+	# 800x1280 panel: without this the session lays the phone interface out
+	# at 2.2x and the shell calls the tablet a phone
+	install -Dm644 "$srcdir"/shell.env "$pkgdir"/var/lib/cheip/shell.env
+
+	# The Adreno 505 as a render-only GPU: msm is loaded after the shell, with
+	# separate_gpu_kms, so it binds the GPU alone instead of waiting for the
+	# MDSS this device tree leaves off
+	install -Dm755 "$srcdir"/cheip-gpu-tbx505f \
+		"$pkgdir"/usr/libexec/cheip/cheip-gpu-tbx505f
+	install -Dm755 "$srcdir"/cheip-gpu-tbx505f.initd \
+		"$pkgdir"/etc/init.d/cheip-gpu-tbx505f
 }
 
 sha512sums="
-b91cbce1d490b8cf6e56c23eca0ebfee3de66390900ad3b29106d6ff241b2a41fe1f4a62f43237a5a2a5c32254a0079e875677e88606f6992cbfc4036dab2c64  deviceinfo
+7a20b1d54f4f26c260f187dc7f926623b75a79c162961146e35ed3bdeb8d5e4b0ea373debca1998531149976e0022338d761e16774a921c8a93638b953b980c4  deviceinfo
 71fb146776ef2c6bbf1f990a4781c532f477d5bd63555398a70e2d796596a51dd1575faf74bb8bc2c160e7a04652260f205b49f966768ae3dd1d970427889eea  kernel-cmdline.conf
-35ecd57917bbc21e4eb3f52b7a4e384eacf17c18db6f637f43b0e4362910223ac391beac545afdecb8bbff0fc7ed99c96f89e8df0a08cf42d7dd0719678bb428  modules-initfs
+3aadb7ac889d4af180938d24e65e9f7bee6d9bb807c022ab112e9918fb921311164176b11343d322599a19e39f7f10b8a41e41c96612ec30f8169dbda386c3a5  modules-initfs
+e2b95364ad6c6a01900d64a9faffb46c8f6ba9f4075daafd00201e27b2a4cdfc4b6ddaf2f7d33cd6c580e66ad1e4d50fba98d8b94b2c4d1eaf11a0b63a9ae04c  shell.env
+93b7a0dcaacec23cbbda9d44d569fa784b3b0f09b2d7dca032bcf04045dedbbffb8accdf74bc7a4c93c4edf1631b23c33f2ecda2b6d94695766ae1aa6c07747d  cheip-gpu-tbx505f
+0d06e58e543599b16b5a468a6d7c372d78f3a598a160b7b8783ac0dcac797fcda52e5624459f15be7e95694f76279a9df03aa81f73aa80d4f92251396a7ae89c  cheip-gpu-tbx505f.initd
 "
