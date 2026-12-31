@@ -22,11 +22,11 @@ DEV=device-lenovo-tbx505f
 APKBUILD="$APORTS/device/testing/$KERN/APKBUILD"
 
 # 1. Prefetch the pinned kernel tarball. GitHub answers 429 to archive
-#    downloads of this size, so fetch the tag with git and archive it: the
-#    result matches GitHub's tarball, including the linux-<tag>/ prefix.
-#    The sha512 comes from the APKBUILD and is checked before anything is
-#    built; a cached file with the wrong hash is dropped and pmbootstrap
-#    downloads it the normal way.
+#    downloads of this size. Fetch the exact URL the APKBUILD declares, because
+#    the sha512 recorded there is over those bytes: /archive/refs/tags/X and
+#    /archive/X differ by ~90 MB of gzip output, and a git-archive reproduction
+#    differs again, so only the declared URL can pass the check. A cached file
+#    with the wrong hash is dropped and pmbootstrap downloads it the normal way.
 WORK=$($PMB config work)
 CACHE="$WORK/cache_distfiles"
 mkdir -p "$CACHE"
@@ -41,12 +41,8 @@ good() { [ -s "$1" ] && [ "$(sha512sum "$1" | awk '{print $1}')" = "$2" ]; }
 
 if [ -n "$WANT" ] && ! good "$TARBALL" "$WANT"; then
 	rm -f "$TARBALL"
-	SRC=$(mktemp -d)
-	if git clone --quiet --depth 1 --branch "$TAG" "$URL" "$SRC/linux" 2>/dev/null; then
-		git -C "$SRC/linux" archive --format=tar.gz --prefix "linux-$TAG/" \
-			"refs/tags/$TAG" > "$TARBALL" 2>/dev/null || rm -f "$TARBALL"
-	fi
-	rm -rf "$SRC"
+	curl -fsSL --retry 4 --retry-delay 10 -o "$TARBALL" \
+		"$URL/archive/v$TAG.tar.gz" || rm -f "$TARBALL"
 	if good "$TARBALL" "$WANT"; then
 		echo "prefetched $KERN v$TAG" >&2
 	else
