@@ -6,7 +6,7 @@ maintainer="Maziek123 <Maziek123@users.noreply.github.com>"
 pkgname=device-lenovo-tbx505f
 pkgdesc="Lenovo Tab M10 HD (TB-X505F)"
 pkgver=1
-pkgrel=1
+pkgrel=2
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -24,7 +24,7 @@ depends="
 	soc-qcom-msm89x7
 "
 makedepends="devicepkg-dev"
-install="cheip-gpu-tbx505f.post-install"
+install="device-lenovo-tbx505f.post-install"
 source="
 	deviceinfo
 	kernel-cmdline.conf
@@ -32,6 +32,7 @@ source="
 	shell.env
 	cheip-gpu-tbx505f
 	cheip-gpu-tbx505f.initd
+	device-lenovo-tbx505f.post-install
 "
 
 build() {
@@ -61,4 +62,5 @@ sha512sums="
 e2b95364ad6c6a01900d64a9faffb46c8f6ba9f4075daafd00201e27b2a4cdfc4b6ddaf2f7d33cd6c580e66ad1e4d50fba98d8b94b2c4d1eaf11a0b63a9ae04c  shell.env
 93b7a0dcaacec23cbbda9d44d569fa784b3b0f09b2d7dca032bcf04045dedbbffb8accdf74bc7a4c93c4edf1631b23c33f2ecda2b6d94695766ae1aa6c07747d  cheip-gpu-tbx505f
 0d06e58e543599b16b5a468a6d7c372d78f3a598a160b7b8783ac0dcac797fcda52e5624459f15be7e95694f76279a9df03aa81f73aa80d4f92251396a7ae89c  cheip-gpu-tbx505f.initd
+d641ed7ca75850994687baa0145260049f025f1715fa75bf1f8a3ade11269ac1cb3aaec779a67514776a0077e959694b088a7d744c3f9b58ccea4568e8179a08  device-lenovo-tbx505f.post-install
 "
