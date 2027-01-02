@@ -107,7 +107,7 @@ renderer without failing to start.
 
 The `linuxkms-femtovg-swpresent` renderer itself lives in the vendored
 `i-slint-backend-linuxkms` under `shell/vendor/`, so per `CONTRIBUTING.md` it is
-submitted in a **separate shared-system pull request** linked from the port PR
+submitted in a **separate shared-system pull request** ([cheip-os#657](https://github.com/cheipstudio-cmyk/cheip-os/pull/657))
 (`renderer/femtovg_swpresent.rs` draws with FemtoVG/OpenGL ES on a linear gbm
 surface on `renderD128`, `glFinish`s, then copies the pixels into the simpledrm
 front buffer). Neither the GPU path nor that renderer has been run on hardware
