@@ -6,10 +6,10 @@ Snapdragon 425 (MSM8917), 2 GB RAM, Adreno 308, 720×1280 panel. 64-bit
 [lk2nd](https://github.com/msm8916-mainline/lk2nd) from the boot
 partition. Cheip OS lives on `userdata`.
 
-Status: `port`. It boots to the Cheip OS shell; touch, Wi-Fi and Bluetooth
-work. Wi-Fi, sound and the rear camera need the patches in
-[`kernel/`](kernel), which the kernel package of postmarketOS does not have
-yet (see below).
+Status: `ready`. Cheip's own image of 0.6.51 runs on the porter's phone.
+Wi-Fi, sound and the rear camera need the patches in [`kernel/`](kernel),
+which are in that image and not yet in the kernel package of postmarketOS
+(see below).
 
 ## Install
 
@@ -19,12 +19,14 @@ Write only to `boot` and `userdata`: never to `aboot`, `sbl1`, `rpm`,
 [`install.json`](install.json). By hand:
 
 1. Unlock the bootloader with Mi Unlock.
-2. Get `lk2nd.img` for msm8952 (it covers MSM8917) from the lk2nd releases.
+2. Get `xiaomi-rolex-boot.img` (that is lk2nd) and `xiaomi-rolex.img.xz` from
+   [Port images](https://github.com/cheipstudio-cmyk/cheip-os/releases/tag/ports),
+   and unpack the second with `xz -d`.
 3. Start fastboot: with the phone off, hold Volume Down + Power.
 4. Write lk2nd, start its fastboot, write Cheip OS:
 
    ```
-   fastboot flash boot lk2nd.img
+   fastboot flash boot xiaomi-rolex-boot.img
    fastboot reboot                    # hold Volume Down: the lk2nd menu
    fastboot flash userdata xiaomi-rolex.img
    fastboot reboot
@@ -287,14 +289,12 @@ Missing:
   both ways, tested with obexd on the porter's builds), but Cheip OS has no
   send or receive in its apps yet; that is a shell change for its own pull
   request, not part of this device.
-- Modem (mobile data, calls, SMS): it starts and finds the networks around
-  it, but the SIM slot of the porter's unit is broken, so nobody has tried
-  it with a SIM. Neither in "works" nor in "missing".
+- **Calls, SMS and mobile data**: the modem starts and finds the networks
+  around it, but the SIM slot of the porter's unit is broken, so nobody has
+  tried it with a SIM. If you have, please say what you saw.
 
 ## Notes for the image build
 
 lk2nd starts the kernel through extlinux from the boot partition inside
-the image, so `pmbootstrap export` gives the `qcom-msm89x7.img` image but no
-`boot.img`. The port image workflow copies `boot.img` for every device;
-for rolex that step has to be skipped, and lk2nd comes from the lk2nd
-releases (a shared-system change, in its own pull request).
+the image, so `pmbootstrap export` gives no `boot.img`. The port image
+workflow puts its `lk2nd.img` there, as `xiaomi-rolex-boot.img`.
